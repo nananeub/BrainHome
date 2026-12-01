@@ -2,8 +2,6 @@
 (() => {
  const plugins=window.Capacitor?.Plugins;
  if(!plugins) return;
- const status=document.getElementById('v1CloudState');
- if(status) status.textContent='Android-Testversion – nur lokal';
  const original=HTMLAnchorElement.prototype.click;
  HTMLAnchorElement.prototype.click=function(){
   if(!this.download || !this.href.startsWith('blob:')) return original.call(this);
