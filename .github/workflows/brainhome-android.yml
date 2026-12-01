@@ -31,9 +31,19 @@ jobs:
           cp ../icon-512.png assets/icon-only.png
           npx capacitor-assets generate --android
       - run: npx cap sync android
+      - name: Restore permanent BrainHome signing key
+        env:
+          BRAINHOME_KEYSTORE_BASE64: ${{ secrets.BRAINHOME_KEYSTORE_BASE64 }}
+        run: |
+          set -eu
+          test -n "$BRAINHOME_KEYSTORE_BASE64" || { echo "Missing signing secret"; exit 1; }
+          umask 077
+          mkdir -p "$HOME/.android"
+          printf '%s' "$BRAINHOME_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk BrainHome-5.0-test.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk BrainHome-5.1.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BrainHome-Android-Test
-          path: android-app/BrainHome-5.0-test.apk
+          name: BrainHome-Android-5.1
+          path: android-app/BrainHome-5.1.apk
