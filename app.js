@@ -3105,8 +3105,8 @@ document.addEventListener('click',event=>{
 // Stale previous versions may still restore to Home; make the calendar route explicit.
 try{const saved=JSON.parse(localStorage.getItem('brainhome-v25-last-route')||'null');if(saved?.tab==='calendar'){data.tab='calendar'}}catch{}
 render();
-setTimeout(scanReviews,1100);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(scanReviews,300)},true);
+setTimeout(()=>{if(document.visibilityState!=='visible')return;if('requestIdleCallback' in window)requestIdleCallback(()=>scanReviews(),{timeout:8000});else scanReviews()},6500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>{if('requestIdleCallback' in window)requestIdleCallback(()=>scanReviews(),{timeout:6000});else scanReviews()},1800)},true);
 window.BH37={datedEntries,reviewCandidates,eventsFor,taskCounts,findLife};
 const style=document.createElement('style');style.textContent=`
 /* v3.7: colors belong to category cards, not to the canvas or every task row */
