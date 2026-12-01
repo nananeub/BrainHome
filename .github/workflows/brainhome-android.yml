@@ -1,5 +1,5 @@
 name: BrainHome Android APK
-on: 
+on:
   workflow_dispatch:
   push:
     paths:
@@ -47,13 +47,20 @@ jobs:
         run: |
           set -eu
           signer=/usr/local/lib/android/sdk/build-tools/35.0.0/apksigner
-          "$signer" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out BrainHome-5.4.apk android/app/build/outputs/apk/debug/app-debug.apk
-          "$signer" verify --verbose --print-certs BrainHome-5.4.apk | tee /tmp/brainhome-cert.txt
+          "$signer" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out BrainHome-5.5.apk android/app/build/outputs/apk/debug/app-debug.apk
+          "$signer" verify --verbose --print-certs BrainHome-5.5.apk | tee /tmp/brainhome-cert.txt
           grep -qi 'd5295085c04979b1317386be4e6b5c9db94e442d' /tmp/brainhome-cert.txt
-          unzip -p BrainHome-5.4.apk assets/public/app.js | grep -q 'CalendarAuth.authorize'
-          unzip -p BrainHome-5.4.apk assets/public/index.html | grep -q 'Private Cloud-Sicherung · 5.4'
-          unzip -l BrainHome-5.4.apk | grep -q 'assets/public/backup52.js' 
+          unzip -p BrainHome-5.5.apk assets/public/native.js > /tmp/brainhome-native.js
+          grep -q 'SaveExport.save' /tmp/brainhome-native.js
+          unzip -p BrainHome-5.5.apk assets/public/app.js > /tmp/brainhome-app.js
+          grep -q 'CalendarAuth.authorize' /tmp/brainhome-app.js
+          grep -Fq 'const urgentGifts=[];' /tmp/brainhome-app.js
+          unzip -p BrainHome-5.5.apk assets/public/index.html > /tmp/brainhome-index.html
+          grep -q 'Private Cloud-Sicherung · 5.5' /tmp/brainhome-index.html
+          unzip -l BrainHome-5.5.apk > /tmp/brainhome-files.txt
+          grep -q 'assets/public/backup52.js' /tmp/brainhome-files.txt 
       - uses: actions/upload-artifact@v4
         with:
-          name: BrainHome-Android-5.4
-          path: android-app/BrainHome-5.4.apk
+          name: BrainHome-Android-5.5
+          path: android-app/BrainHome-5.5.apk
+          
