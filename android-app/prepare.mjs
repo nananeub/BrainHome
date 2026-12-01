@@ -7,7 +7,13 @@ html=html.replace(/<link rel="manifest"[^>]*>/,'').replace(/<script src="\.\/fir
 html=html.replace(/<style>\s*#v1CloudLoginBox,#v1CloudSetupBox\{display:none!important\}\s*<\/style>/g,'').replace('</head>','</head>').replace('</body>','<script src="./native.js"></script></body>');
 fs.writeFileSync('www/index.html',html);
 let js=fs.readFileSync('www/app.js','utf8');
-js=js.replace('function googleBar(){const connected=googleReady();','function googleBar(){return `<details class="bh39-settings"><summary>Kalender-Verbindung</summary><p>Google-Kalender ist in der Android-Testversion deaktiviert.</p><button type="button" class="btn" data-bh37-ics>⇩ ICS-Export</button></details>`;}\nfunction googleBarWebUnused(){const connected=googleReady();');
+const oldConnect="try{if(!window.google?.accounts?.oauth2){await loadGIS();";
+if(!js.includes(oldConnect)) throw new Error('Calendar connect hook missing');
+js=js.replace(oldConnect,`try{const response=await window.Capacitor.Plugins.CalendarAuth.authorize();accessToken=response.access_token;tokenExpiry=Date.now()+3450000;fetchedMonth='';googleFailures=0;googleRetryAfter=0;googleError='';googleStatus='Verbunden';render();await loadGoogleMonth(true);return;if(!window.google?.accounts?.oauth2){await loadGIS();`);
+js=js.replace("let clientId='';try{clientId=localStorage.getItem(CLIENT_KEY)||''}catch{}", "let clientId='android-native';");
+js=js.replace('<button type="button" class="mini" data-bh38-change-client>⚙ Client-ID</button>','');
+js=js.replace("if(button.hasAttribute('data-bh38-disconnect-google')){", "if(button.hasAttribute('data-bh38-disconnect-google')){");
+
 fs.writeFileSync('www/app.js',js);
 fs.copyFileSync('native.js','www/native.js');
 
@@ -21,7 +27,7 @@ html=fs.readFileSync('www/index.html','utf8').replace('</body>','<script src="./
 fs.writeFileSync('www/index.html',html);
 
 html=fs.readFileSync("www/index.html","utf8");
-html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.3.1");
+html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.4");
 fs.writeFileSync("www/index.html",html);
 
-if (!html.includes("Private Cloud-Sicherung · 5.3.1") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");
+if (!html.includes("Private Cloud-Sicherung · 5.4") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");
