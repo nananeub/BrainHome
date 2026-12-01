@@ -1,0 +1,16 @@
+{
+  "name": "brainhome-android",
+  "version": "5.2.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "fflate": "0.8.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/assets": "3.0.5"
+  }
+}
