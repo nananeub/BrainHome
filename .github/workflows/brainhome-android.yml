@@ -1,4 +1,4 @@
-name: BrainHome Android APK 
+name: BrainHome Android APK
 on:
   workflow_dispatch:
   push:
@@ -42,8 +42,8 @@ jobs:
           printf '%s' "$BRAINHOME_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk BrainHome-5.1.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk BrainHome-5.3.1.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BrainHome-Android-5.1
-          path: android-app/BrainHome-5.1.apk
+          name: BrainHome-Android-5.3.1
+          path: android-app/BrainHome-5.3.1.apk
