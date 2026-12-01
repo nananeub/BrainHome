@@ -22,7 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: npm install --no-audit --no-fund
       - run: node prepare.mjs
       - run: npx cap add android
