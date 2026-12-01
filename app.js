@@ -39,7 +39,7 @@ save=function(){
      v1Undo.push(before);v1Undo=v1Undo.slice(-18);v1Redo=[];
      // The undo/redo arrows retain recent changes; no additional trash is created.
    }
-   v1Last=v1Json(data);v1SaveUndo();
+   v1Last=next;v1SaveUndo();
    queueMicrotask(()=>window.BHCloud?.markDirty?.());
  }
  v1OldSave();
@@ -3310,6 +3310,8 @@ document.addEventListener('toggle',e=>{const el=e.target;if(el.matches('[data-bh
 // and no access token stored in localStorage. User grants the scope interactively.
 const CLIENT_KEY='brainhome-v38-google-oauth-client';let clientId='';try{clientId=localStorage.getItem(CLIENT_KEY)||''}catch{}
 let accessToken='',tokenExpiry=0,loadingGoogle=false,googleError='',googleStatus='',googleEvents=[],fetchedMonth='',calendarNames=[],pendingKey='',oauthClient=null;
+// Prevent an API error from recursively triggering an endless fetch -> render -> fetch cycle.
+let googleRetryAfter=0,googleFailures=0;
 const googleReady=()=>!!accessToken&&Date.now()<tokenExpiry;
 function calendarMonthKey(){const title=root.querySelector('.bh37-month-nav strong')?.textContent||''; // use actual displayed calendar grid, not device current month
  const calendarField=localStorage.getItem('brainhome-v37-calendar-month');return /^\d{4}-\d{2}$/.test(calendarField||'')?calendarField:day().slice(0,7);
@@ -3325,7 +3327,7 @@ async function googleFetch(path,params={}){
  if(!result.ok){let err=String(result.status);try{const body=await result.json();err=body?.error?.message||err}catch{}if(result.status===401){accessToken='';tokenExpiry=0}throw Error(err)}return await result.json();
 }
 async function loadGoogleMonth(force=false){
- if(!googleReady()||data.tab!=='calendar')return;const month=calendarMonthKey();if(loadingGoogle||(!force&&fetchedMonth===month))return;
+ if(!googleReady()||data.tab!=='calendar')return;const month=calendarMonthKey();if(loadingGoogle||(!force&&(fetchedMonth===month||Date.now()<googleRetryAfter)))return;
  loadingGoogle=true;googleError='';googleStatus='Google-Termine laden …';pendingKey=month;decorateCalendar();
  try{
   const [start,end]=monthEdges(month);const calendars=await googleFetch('users/me/calendarList',{maxResults:100});
@@ -3336,8 +3338,8 @@ async function loadGoogleMonth(force=false){
     for(const ev of response.items||[])if(ev.status!=='cancelled'&&ev.start){all.push({id:c.id+'/'+ev.id,title:ev.summary||'(Ohne Titel)',calendar:c.summary||'Google Kalender',start:ev.start,end:ev.end||{},htmlLink:ev.htmlLink||'',allDay:!!ev.start.date})}
     pageToken=response.nextPageToken;page++;
   }while(pageToken&&page<4)}
-  if(pendingKey===month){googleEvents=all.filter(ev=>eventDays(ev).some(d=>d.startsWith(month)));fetchedMonth=month;googleStatus=`${googleEvents.length} Google-Termine · ${active.length} Kalender`}
- }catch(error){googleError=error.message||String(error);googleStatus='Google-Verbindung prüfen'}
+  if(pendingKey===month){googleEvents=all.filter(ev=>eventDays(ev).some(d=>d.startsWith(month)));fetchedMonth=month;googleStatus=`${googleEvents.length} Google-Termine · ${active.length} Kalender`;googleFailures=0;googleRetryAfter=0}
+ }catch(error){googleError=error.message||String(error);googleStatus='Google-Verbindung prüfen';googleFailures++;googleRetryAfter=Date.now()+Math.min(300000,30000*Math.pow(2,Math.min(googleFailures-1,4)))}
  finally{loadingGoogle=false;render()}
 }
 function joinDay(dateTime){if(!dateTime)return '';const date=new Date(dateTime);if(!Number.isFinite(date.getTime()))return '';const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}`}
@@ -3381,7 +3383,7 @@ function decorateCalendar(){
  if(googleActive){const grouped=new Map();for(const ev of googleEvents)for(const date of eventDays(ev)){if(!date.startsWith(month))continue;grouped.set(date,(grouped.get(date)||0)+1)}
   for(const btn of host.querySelectorAll('[data-bh37-day]')){const n=grouped.get(btn.dataset.bh37Day)||0;if(!n)continue;const old=btn.querySelector('.bh37-dot-count'),before=Number(old?.textContent||0);if(old)old.textContent=before+n;else btn.insertAdjacentHTML('beforeend',`<span class="bh37-dot-count">${n}</span>`)}
  }
- if(googleReady()&&!googleActive&&!loadingGoogle)void loadGoogleMonth();
+ if(googleReady()&&!googleActive&&!loadingGoogle&&Date.now()>=googleRetryAfter)void loadGoogleMonth();
 }
 document.addEventListener('click',async e=>{
  const button=e.target.closest('[data-bh38-save-client],[data-bh38-change-client],[data-bh38-connect-google],[data-bh38-refresh-google],[data-bh38-disconnect-google]');if(!button)return;
@@ -3393,7 +3395,7 @@ document.addEventListener('click',async e=>{
  if(button.hasAttribute('data-bh38-connect-google')){
    try{if(!window.google?.accounts?.oauth2){await loadGIS();googleStatus='Anmeldung bereit. Bitte nochmals auf „Mit Google verbinden“ tippen.';render();return}oauthClient=window.google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/calendar.readonly',callback:async response=>{
      if(response.error){googleError=response.error;render();return}
-     accessToken=response.access_token;tokenExpiry=Date.now()+(Math.max(30,Number(response.expires_in)||3500)-15)*1000;fetchedMonth='';googleError='';googleStatus='Verbunden';render();await loadGoogleMonth(true);
+     accessToken=response.access_token;tokenExpiry=Date.now()+(Math.max(30,Number(response.expires_in)||3500)-15)*1000;fetchedMonth='';googleFailures=0;googleRetryAfter=0;googleError='';googleStatus='Verbunden';render();await loadGoogleMonth(true);
    }});oauthClient.requestAccessToken({prompt:'consent'});
    }catch(error){googleError=error.message||String(error);render()}
  }
