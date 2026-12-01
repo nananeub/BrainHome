@@ -14,6 +14,26 @@ js=js.replace("let clientId='';try{clientId=localStorage.getItem(CLIENT_KEY)||''
 js=js.replace('<button type="button" class="mini" data-bh38-change-client>⚙ Client-ID</button>','');
 js=js.replace("if(button.hasAttribute('data-bh38-disconnect-google')){", "if(button.hasAttribute('data-bh38-disconnect-google')){");
 
+// 5.5: remove gift reminders from home, retain all records.
+function change(from,to){if(!js.includes(from))throw Error('5.5 hook missing: '+from.slice(0,80));js=js.replace(from,to);}
+change("const urgentGifts=allNodesOfKind('gift').filter(n=>!n.done&&normalizePriority(n.priority)==='sofort');", "const urgentGifts=[];");
+change("   cell('🎁 Geschenke',birthdays.map(giftRow).join(''),'gifts'),", "");
+change('Häkchen = Geschenk noch offen und auf der Startseite anzeigen.','Geschenke bleiben in Beziehungen.');
+change(' auf Startseite anzeigen',' als offen markieren');
+change('const checked=!!n.giftPinned&&!n.done;', 'const checked=!n.done;');
+change('gift.giftPinned=!gift.giftPinned;\n   if(gift.giftPinned)gift.done=false;', 'gift.done=!gift.done;gift.giftPinned=false;');
+change('delete target.privateSection;', "if(['Aktivitäten','Bastelideen','Erziehung'].includes(name))target.privateSection=true;else delete target.privateSection;");
+change("const panels=div.querySelectorAll('details[data-panel=\"gifts\"],details[data-panel=\"songs\"]');", `const panels=[...div.querySelectorAll('details[data-panel="gifts"],details[data-panel="songs"]')];
+   for(const n of data.nodes.filter(n=>n.parent===rel.id&&isCategory(n)&&['Aktivitäten','Bastelideen','Erziehung'].includes(n.name))){
+     const key='custom:'+n.id;
+     const holder=document.createElement('div');
+     holder.innerHTML=foldPanel(key,esc(n.name),'<div class="custom-panel-actions"><button class="btn primary" data-action="add" data-id="'+esc(n.id)+'">＋ Eintrag</button><button class="btn" data-action="edit" data-id="'+esc(n.id)+'">✎ Bearbeiten</button></div><div class="custom-panel-items outline-tree">'+orderedTreeKids(n.id).map(c=>BH09_customOutline(c,0)).join('')+'</div>');
+     panels.push(holder.firstElementChild);
+   }`);
+change("if(data.tab==='tree' && data.active===foundationRoot()?.id)ensureFoundationFolders();", `if(data.tab==='tree' && data.active===foundationRoot()?.id)ensureFoundationFolders();
+ const relation=rootRelationship();if(relation)for(const n of data.nodes)if(n.parent===relation.id&&isCategory(n)&&['Aktivitäten','Bastelideen','Erziehung'].includes(n.name))n.privateSection=true;`);
+// Imports may contain older categories; classify them at render time without moving IDs.
+change('const rel=rootRelationship();\n if(rel && n?.parent===rel.id', "const rel=rootRelationship();\n if(rel && n?.parent===rel.id && isCategory(n) && ['Aktivitäten','Bastelideen','Erziehung'].includes(n.name))return true;\n if(rel && n?.parent===rel.id");
 fs.writeFileSync('www/app.js',js);
 fs.copyFileSync('native.js','www/native.js');
 
@@ -27,7 +47,7 @@ html=fs.readFileSync('www/index.html','utf8').replace('</body>','<script src="./
 fs.writeFileSync('www/index.html',html);
 
 html=fs.readFileSync("www/index.html","utf8");
-html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.4");
+html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.5");
 fs.writeFileSync("www/index.html",html);
 
-if (!html.includes("Private Cloud-Sicherung · 5.4") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");
+if (!html.includes("Private Cloud-Sicherung · 5.5") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");

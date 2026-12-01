@@ -18,7 +18,7 @@ panel.querySelector('#bh52export').onclick=()=>busy(async()=>{
  status.textContent='Sicherung wird erstellt …';const data=BH10.exportData(), rows=await records(), files=Object.create(null), manifest=[];
  let total=0;for(const r of rows){if(!(r.blob instanceof Blob))throw Error('Ungültige PDF im Speicher');total+=r.blob.size;if(total>limit)throw Error('PDFs überschreiten 80 MB. Bitte einzeln sichern.');const path='pdfs/'+manifest.length+'.pdf';files[path]=new Uint8Array(await r.blob.arrayBuffer());manifest.push({id:r.id,name:r.name,path,savedAt:r.savedAt});}
  files['data.json']=strToU8(JSON.stringify(data));files['manifest.json']=strToU8(JSON.stringify({format:'brainhome-full',version:1,pdfs:manifest}));
- const bytes=zipSync(files,{level:0});const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));const a=document.createElement('a');a.href=url;a.download='BrainHome-Komplett-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),120000);status.textContent=manifest.length+' PDFs enthalten. Bitte ZIP im Teilen-Dialog dauerhaft speichern.';
+ const bytes=zipSync(files,{level:0});const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));const a=document.createElement('a');a.href=url;a.download='BrainHome-Komplett-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),120000);status.textContent=manifest.length+' PDFs enthalten. Bitte einen Speicherort auswählen.';
 });
 panel.querySelector('#bh52import').onclick=()=>input.click();
 input.onchange=()=>{const file=input.files[0];if(!file)return;void busy(async()=>{

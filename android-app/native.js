@@ -12,8 +12,8 @@
     const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob)});
     const path='exports/'+Date.now()+'/'+name;
     const result=await plugins.Filesystem.writeFile({path,data:base64,directory:'CACHE',recursive:true});
-    await plugins.Share.share({title:name,files:[result.uri],dialogTitle:'Datei sichern oder teilen'});
-   }catch(e){alert('Export nicht abgeschlossen: '+(e.message||e));}
+    if(confirm('Datei speichern? OK = Speicherort auswählen, Abbrechen = Teilen')) { await plugins.SaveExport.save({path,name,mime:blob.type||'application/octet-stream'}); alert('Datei gespeichert: '+name); } else { await plugins.Share.share({title:name,files:[result.uri],dialogTitle:'Datei teilen'}); }
+   }catch(e){if(e.code==='CANCELLED')return;alert('Export nicht abgeschlossen: '+(e.message||e));}
   })();
  };
 })();
