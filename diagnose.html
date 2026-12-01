@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#254b3d"><title>BrainHome · Datenrettung & Diagnose</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f6faf5;color:#294a37;font:15px/1.5 system-ui,-apple-system,Arial,sans-serif}.wrap{max-width:680px;margin:auto;padding:21px 17px 80px}h1{font-size:23px;margin:9px 0 7px}h2{font-size:17px;margin:0 0 10px}p{margin:7px 0 14px}.hint{color:#697e70;font-size:13px}.card{background:white;border:1px solid #e1e9dd;border-radius:16px;padding:18px;margin:17px 0;box-shadow:0 1px 5px #204a2710}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.green{color:#2c7050}button,.link{font:inherit;border:1px solid #aebfad;background:#eaf3ea;border-radius:10px;padding:10px 13px;color:#234c38;cursor:pointer;text-decoration:none;display:inline-block}button.primary{background:#2e6147;border-color:#2e6147;color:white;font-weight:650}button:disabled{opacity:.5}.pills{display:flex;gap:8px;flex-wrap:wrap}.stat{background:#f0f5ef;border-radius:12px;padding:8px 11px;font-size:12px;min-width:115px}.stat b{display:block;font-size:20px}.small{font-size:12px}.warn{border-left:3px solid #c89755;padding:9px 12px;background:#fff8ee;border-radius:8px}.file{border-top:1px solid #e9eee7;padding:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.file span{overflow-wrap:anywhere;min-width:0}pre{max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#f6f7f5;border:1px solid #e4e9e3;padding:11px;border-radius:8px;font-size:12px}.error{color:#8e4933}a{color:#27634b}details summary{cursor:pointer}
+</style></head>
+<body><main class="wrap">
+<a class="link small" href="./">← BrainHome öffnen</a>
+<h1>🛟 Datenrettung & Diagnose</h1>
+<p class="hint">Diese Seite startet ohne den aufwendigen BrainHome-Code. Sie verändert weder deine Einträge noch deine Firebase-Einstellungen.</p>
+<section class="card"><h2>Deine lokalen BrainHome-Daten</h2><div class="pills" id="stats"><span class="hint">Daten werden geprüft …</span></div><p class="hint" id="dataStatus"></p>
+<button class="primary" id="backup">⇩ Originaldaten als JSON sichern</button><p class="warn small">Dieser Export enthält alle Daten des lokalen BrainHome-Hauptspeichers im Originalformat. <b>Original-PDFs sind separat</b> gespeichert und müssen einzeln gesichert werden.</p></section>
+<section class="card"><div class="row"><h2>Deine Original-PDFs</h2><button id="loadPdfs">PDFs anzeigen</button></div><div id="pdfStatus" class="hint">Du kannst die PDF-Dateien aus dem lokalen Speicher einzeln herunterladen.</div><div id="pdfs"></div></section>
+<section class="card"><h2>Warum hängt die App?</h2><p class="hint">Hier stehen ausschließlich technische Messwerte, keine Aufgaben, Notizen oder Termine.</p><pre id="report">Wird ermittelt …</pre><button id="copyReport">Bericht kopieren</button><p class="hint" id="reportMessage">Wenn du mir diesen Bericht schickst, können wir den Hänger gezielter eingrenzen.</p></section>
+<section class="card"><h2>Wichtig</h2><p>Bitte <b>keine Browserdaten löschen, nicht abmelden und die installierte App nicht deinstallieren</b>, bevor das JSON-Backup und deine benötigten Original-PDFs gesichert sind.</p><p class="hint">Der Hauptspeicher bleibt unter <code>brainhome-v02</code>. Diese Seite setzt nichts zurück, importiert nichts und schreibt nicht in die Cloud.</p></section>
+</main>
+<script>
+(()=>{'use strict';
+ const $=id=>document.getElementById(id),raw=()=>{try{return localStorage.getItem('brainhome-v02')}catch{return null}};
+ const metaKeys=['brainhome-v41-start-status','brainhome-v41-last-longtask','brainhome-v41-last-stall','brainhome-v41-last-error'];
+ const safeRead=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
+ const pad=(n,unit)=>String(n).padStart(2,'0')+unit;
+ const now=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1,'-')+pad(d.getDate(),'')};
+ function blobSave(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)}
+ function reload(){const content=raw();if(!content){$('stats').textContent='Kein lokaler Hauptdatensatz gefunden';$('dataStatus').textContent='Möglicherweise wurde die Seite in einem anderen Browser oder Profil geöffnet.';return}
+  const size=new Blob([content]).size/1024;let data;
+  try{data=JSON.parse(content)}catch(e){$('stats').textContent='Gespeicherte Daten vorhanden, aber nicht als JSON lesbar';$('dataStatus').textContent=String(e);return}
+  const fields=[['Aufgaben / Kategorien','nodes'],['Wissensordner','knowledgeNodes'],['Dokumente','knowledgeDocuments'],['Routinen','routines'],['Trainings','trainingLog'],['Reinigungsräume','cleanRooms']];
+  $('stats').replaceChildren();for(const [label,key] of fields){const el=document.createElement('div');el.className='stat';const n=Array.isArray(data[key])?data[key].length:0;const b=document.createElement('b');b.textContent=n;const small=document.createElement('span');small.textContent=label;el.append(b,small);$('stats').appendChild(el)}
+  $('dataStatus').textContent='Hauptspeicher vorhanden · '+size.toFixed(0)+' KB · lokal (Cloud-Verbindung hier nicht geprüft)';
+ }
+ function report(){const obj={diagnoseVersion:'4.1',browser:navigator.userAgent.slice(0,200),time:new Date().toISOString(),dataSizeKb:raw()?Math.ceil(new Blob([raw()]).size/1024):null};for(const key of metaKeys)obj[key]=safeRead(key);
+  $('report').textContent=JSON.stringify(obj,null,2);return obj}
+ $('backup').onclick=()=>{const value=raw();if(!value){$('dataStatus').textContent='Kein gespeicherter Datensatz vorhanden.';return}blobSave(new Blob([value],{type:'application/json'}),'BrainHome-Lokal-Rettung-'+now()+'.json')};
+ $('copyReport').onclick=async()=>{const text=$('report').textContent;try{await navigator.clipboard.writeText(text);$('reportMessage').textContent='Technischer Bericht kopiert.'}catch{const sel=window.getSelection(),r=document.createRange();r.selectNodeContents($('report'));sel.removeAllRanges();sel.addRange(r);$('reportMessage').textContent='Bitte den markierten Bericht kopieren.'}};
+ $('loadPdfs').onclick=async()=>{const status=$('pdfStatus'),host=$('pdfs');status.textContent='PDF-Speicher wird gelesen …';host.replaceChildren();let db;
+  try{if(!('indexedDB' in window))throw Error('IndexedDB ist in diesem Browser nicht verfügbar.');if(indexedDB.databases){const known=await indexedDB.databases();if(!known.some(x=>x.name==='brainhome-original-pdfs-v1')){status.textContent='Auf diesem Gerät wurde kein PDF-Originalspeicher gefunden.';return}}
+   db=await new Promise((resolve,reject)=>{const req=indexedDB.open('brainhome-original-pdfs-v1',1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Der Speicher ist in einem anderen Fenster geöffnet.'))});
+   if(!db.objectStoreNames.contains('pdfs')){status.textContent='Noch keine PDFs gespeichert.';db.close();return}
+   const ids=await new Promise((resolve,reject)=>{const tx=db.transaction('pdfs','readonly'),req=tx.objectStore('pdfs').getAllKeys();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+   status.textContent=ids.length+' PDF-Originaldatei(en) im lokalen Speicher';
+   for(const id of ids){const tx=db.transaction('pdfs','readonly'),req=tx.objectStore('pdfs').get(id);const item=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(!item)continue;const div=document.createElement('div');div.className='file';const label=document.createElement('span');label.textContent=(item.name||'PDF')+' · '+Math.ceil((item.size||item.blob?.size||0)/1024)+' KB';const btn=document.createElement('button');btn.textContent='⇩ Sichern';btn.onclick=()=>blobSave(item.blob,item.name||'BrainHome-PDF.pdf');div.append(label,btn);host.append(div)}db.close();
+  }catch(e){status.textContent='PDF-Speicher konnte nicht gelesen werden: '+String(e.message||e);if(db)db.close()}
+ };
+ // Paint the document before parsing large local datasets.
+ report();requestAnimationFrame(()=>setTimeout(reload,0));
+})();
+</script></body></html>
