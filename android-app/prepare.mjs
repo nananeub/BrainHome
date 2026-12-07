@@ -36,6 +36,10 @@ change("if(data.tab==='tree' && data.active===foundationRoot()?.id)ensureFoundat
 change('const rel=rootRelationship();\n if(rel && n?.parent===rel.id', "const rel=rootRelationship();\n if(rel && n?.parent===rel.id && isCategory(n) && ['Aktivitäten','Bastelideen','Erziehung'].includes(n.name))return true;\n if(rel && n?.parent===rel.id");
 // Do not remove a user-created root named Interessen on later launches.
 change("removeOldInterestRoot();", "if(!data.householdSettings?.some(s=>s?.id==='knowledge-wheel-v1'))removeOldInterestRoot();");
+// 5.7: always start on the dashboard, not the last tab.
+js=js.replace(/function restoreRoute\(\)\{[\s\S]*?\n\}/,"function restoreRoute(){data.tab='home';}");
+js=js.replace(/function routeRestore\(\) \{[\s\S]*?\n\}/,"function routeRestore(){data.tab='home';}");
+change("try{const saved=JSON.parse(localStorage.getItem('brainhome-v25-last-route')||'null');if(saved?.tab==='calendar'){data.tab='calendar'}}catch{}", "data.tab='home';");
 fs.writeFileSync('www/app.js',js);
 fs.copyFileSync('native.js','www/native.js');
 let study=fs.readFileSync('www/study.js','utf8');
@@ -43,6 +47,12 @@ const anchor='const oldRender=render;';
 if(!study.includes(anchor))throw Error('Topic wheel integration hook missing');
 study=study.replace("if(!b)return;e.preventDefault();e.stopImmediatePropagation();const act=b.dataset.kbAction,id=b.dataset.id;", "if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(Date.now()<suppressUntil&&b.matches('.kb28-root-main,.kb28-folder-main'))return;const act=b.dataset.kbAction,id=b.dataset.id;");
 study=study.replace("save();render()}}}clearHold()},true);","save();render()}}else editFolder(d.id)}clearHold()},true);");
+const rootCreate="order:subs(parent).length,createdAt:new Date().toISOString(),color})";
+if(!study.includes(rootCreate))throw Error('Root creation hook missing');
+study=study.replace(rootCreate,"order:subs(parent).length,createdAt:new Date().toISOString(),color,...(!parent&&wheelMode==='hobbies'?{wheelGroup:'hobbies'}:{})})");
+study=study.replace("x.name==='Ablage'","x.name==='Ablage'&&(x.wheelGroup==='hobbies')===(n.wheelGroup==='hobbies')");
+study=study.replace("order:subs(null).length};nodes().push(archive)","order:subs(null).length,...(n.wheelGroup==='hobbies'?{wheelGroup:'hobbies'}:{})};nodes().push(archive)");
+study=study.replace("child.parent=parent;child.order=baseOrder+index;","child.parent=parent;child.order=baseOrder+index;if(parent===null&&n.wheelGroup==='hobbies')child.wheelGroup='hobbies';");
 study=study.replace(anchor,()=>fs.readFileSync('topics56.js','utf8')+'\n'+anchor);
 study=study.replace("← Uni</button>", "← Medizin und Wissenschaft</button>").replace("AKTIVES ERINNERN · UNI","AKTIVES ERINNERN").replace("Zurück zu Uni","Zurück zu Medizin und Wissenschaft");
 fs.writeFileSync('www/study.js',study);
@@ -57,7 +67,7 @@ html=fs.readFileSync('www/index.html','utf8').replace('</body>','<script src="./
 fs.writeFileSync('www/index.html',html);
 
 html=fs.readFileSync("www/index.html","utf8");
-html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.6");
+html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.7");
 fs.writeFileSync("www/index.html",html);
 
-if (!html.includes("Private Cloud-Sicherung · 5.6") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");
+if (!html.includes("Private Cloud-Sicherung · 5.7") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");

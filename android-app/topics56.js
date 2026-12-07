@@ -9,6 +9,20 @@ const topicDefaults=[
  ['Psychologie, Nervensystem und Körper','🌿','rose','psychology'],
  ['Beziehungen & Network','🤝','blue','relationships']
 ];
+const hobbyDefaults=[
+ ['Holzarbeit','🪵','terracotta','wood'],
+ ['Stricken, Sticken, Häkeln','🧶','rose','textile'],
+ ['Malen, Zeichnen','🎨','lavender','art'],
+ ['Musik, Singen und Instrumente','🎵','blue','music'],
+ ['Tanzen','💃','rose','dance'],
+ ['Kampfsport','🥋','forest','martial'],
+ ['Calisthenics und Turnen','🤸','sage','fitness'],
+ ['Basteln','✂️','gold','craft'],
+ ['Programmieren und Modellieren','💻','blue','coding']
+];
+let wheelMode='topics';
+const wheelRoots=()=>subs(null).filter(n=>(n.wheelGroup==='hobbies')===(wheelMode==='hobbies'));
+const hobbyMarker='knowledge-hobby-wheel-v1';
 const topicMarker='knowledge-wheel-v1';
 function makeTopic(name,emoji,color,parent=null,extra={}){
  const n={id:newId(),parent,name,emoji,body:'',color,order:subs(parent).length,createdAt:new Date().toISOString(),...extra};
@@ -18,7 +32,7 @@ ensureRoots=function(){
  if(!Array.isArray(data.knowledgeNodes))data.knowledgeNodes=[];
  if(!Array.isArray(data.knowledgeDocuments))data.knowledgeDocuments=[];
  if(!Array.isArray(data.householdSettings))data.householdSettings=[];
- if(data.householdSettings.some(s=>s?.id===topicMarker))return;
+ if(!data.householdSettings.some(s=>s?.id===topicMarker)){
  const existing=subs(null),ordered=[];
  for(const [name,emoji,color,key] of topicDefaults){
   let n=existing.find(x=>x.name===name);
@@ -40,6 +54,14 @@ ensureRoots=function(){
  [...ordered,...existing.filter(n=>!ordered.includes(n))].forEach((n,i)=>n.order=i);
  data.householdSettings.push({id:topicMarker,version:1});
  save();
+ }
+ if(!data.householdSettings.some(s=>s?.id===hobbyMarker)){
+  for(const [name,emoji,color,key] of hobbyDefaults){
+   if(!subs(null).some(n=>n.wheelGroup==='hobbies'&&n.hobbyKey===key))
+    makeTopic(name,emoji,color,null,{wheelGroup:'hobbies',hobbyKey:key});
+  }
+  data.householdSettings.push({id:hobbyMarker,version:1});save();
+ }
 };
 // Don't bring back a subject that the user deliberately removed.
 ensureSubjects=function(){
@@ -62,7 +84,7 @@ function wheelLines(name,capacity){
 }
 let previousWheel=new Map();
 rootScreen=function(){
- const roots=subs(null),count=roots.length,step=360/Math.max(1,count),first=-step/2, gap=Math.min(2.4,step*.085);
+ const roots=wheelRoots(),count=roots.length,step=360/Math.max(1,count),first=-step/2, gap=Math.min(2.4,step*.085);
  const colors=roots.map(n=>themeOf(n));
  const segments=roots.map((n,i)=>{
   const a=first+i*step+gap/2,b=first+(i+1)*step-gap/2,mid=(a+b)/2;
@@ -82,13 +104,13 @@ rootScreen=function(){
   return '<g class="bh56-segment" data-wheel-id="'+safe(n.id)+'" data-angle="'+mid+'" data-delta="'+delta+'" data-fresh="'+(old==null?'1':'0')+'" role="button" tabindex="0" aria-label="'+safe(n.name)+'"><title>'+safe(n.name)+'</title><path class="bh56-sector" d="'+ringArc(a,b)+'" fill="'+colors[i].light+'" stroke="'+colors[i].dark+'" stroke-opacity=".23" stroke-width="1.2"/>'+texts+'</g>';
  }).join('');
  previousWheel=new Map(roots.map((n,i)=>[n.id,first+(i+.5)*step]));
- return '<section class="kb28 bh56-page"><div class="kb31-pagehead"><h2>Meine Themen</h2><button class="kb31-plus" type="button" data-kb-action="newroot" aria-label="Neues Thema hinzufügen" title="Neues Thema hinzufügen">＋</button></div><svg class="bh56-wheel" viewBox="0 0 420 420" aria-label="Kreis meiner Themen">'+segments+'<circle cx="210" cy="210" r="84" fill="#f6f8f3" stroke="#d8e3d6" stroke-width="1.5"/><text x="210" y="214" text-anchor="middle" font-size="35" font-family="Georgia,serif" fill="#365a46">Ich</text><text x="210" y="238" text-anchor="middle" font-size="11" fill="#718476">Mein Seelenkern</text></svg>'+(count?'':'<p class="hint">Mit dem Plus entsteht dein erstes Thema.</p>')+'<p class="bh56-hint">Antippen zum Öffnen · lange halten zum Bearbeiten oder Verschieben</p><button type="button" class="bh56-manage" data-wheel-manage>Reihenfolge bearbeiten</button></section>';
+ return '<section class="kb28 bh56-page"><div class="bh57-switch" role="group" aria-label="Kreis auswählen"><button type="button" data-wheel-mode="topics" aria-pressed="'+(wheelMode==='topics')+'">Meine Themen</button><button type="button" data-wheel-mode="hobbies" aria-pressed="'+(wheelMode==='hobbies')+'">Meine Hobbys</button></div><div class="kb31-pagehead"><h2>'+(wheelMode==='hobbies'?'Meine Hobbys':'Meine Themen')+'</h2><button class="kb31-plus" type="button" data-kb-action="newroot" aria-label="Neues Thema hinzufügen" title="Neues Thema hinzufügen">＋</button></div><svg class="bh56-wheel" viewBox="0 0 420 420" aria-label="Kreis '+(wheelMode==='hobbies'?'meiner Hobbys':'meiner Themen')+'">'+segments+'<circle cx="210" cy="210" r="84" fill="#f6f8f3" stroke="#d8e3d6" stroke-width="1.5"/><text x="210" y="214" text-anchor="middle" font-size="35" font-family="Georgia,serif" fill="#365a46">Ich</text><text x="210" y="238" text-anchor="middle" font-size="11" fill="#718476">Mein Seelenkern</text></svg>'+(count?'':'<p class="hint">Mit dem Plus entsteht dein erstes Thema.</p>')+'<p class="bh56-hint">Antippen zum Öffnen · lange halten zum Bearbeiten oder Verschieben</p><button type="button" class="bh56-manage" data-wheel-manage>Reihenfolge bearbeiten</button></section>';
 };
 const wheelMenu=document.createElement('dialog');
 wheelMenu.id='bh56WheelMenu';
 document.body.append(wheelMenu);
 function moveTopic(id,offset){
- const all=subs(null),from=all.findIndex(x=>x.id===id);if(from<0||all.length<2)return;
+ const all=wheelRoots(),from=all.findIndex(x=>x.id===id);if(from<0||all.length<2)return;
  const to=(from+offset+all.length)%all.length;const [item]=all.splice(from,1);all.splice(to,0,item);all.forEach((n,i)=>n.order=i);save();render();
 }
 function showWheelMenu(id){
@@ -96,7 +118,7 @@ function showWheelMenu(id){
  wheelMenu.innerHTML='<div class="modal"><h2>'+safe(n.name)+'</h2><div class="bh56-menu"><button class="btn" data-wheel-edit="'+safe(id)+'">Name, Farbe, Emoji oder Löschen</button><button class="btn" data-wheel-move="-1" data-id="'+safe(id)+'">↶ Gegen den Uhrzeigersinn</button><button class="btn" data-wheel-move="1" data-id="'+safe(id)+'">↷ Im Uhrzeigersinn</button><button class="btn" data-wheel-close>Schließen</button></div></div>';wheelMenu.showModal();
 }
 function showWheelManage(){
- wheelMenu.innerHTML='<div class="modal"><h2>Themen bearbeiten</h2><div class="bh56-menu">'+subs(null).map(n=>'<button class="btn" data-wheel-menu="'+safe(n.id)+'">'+safe(n.name)+'</button>').join('')+'<button class="btn" data-wheel-close>Schließen</button></div></div>';wheelMenu.showModal();
+ wheelMenu.innerHTML='<div class="modal"><h2>Reihenfolge bearbeiten</h2><div class="bh56-menu">'+wheelRoots().map(n=>'<button class="btn" data-wheel-menu="'+safe(n.id)+'">'+safe(n.name)+'</button>').join('')+'<button class="btn" data-wheel-close>Schließen</button></div></div>';wheelMenu.showModal();
 }
 function openTopic(id){if(!node(id))return;if(id===uni()?.id)ensureSubjects();changeRoute({rootId:id,folderId:id,docId:null,mode:'folder',filter:''})}
 let wheelPress=null,wheelSuppress=0;
@@ -119,15 +141,16 @@ document.addEventListener('pointerup',e=>{
  const p=wheelPress;if(!p||e.pointerId!==p.pointer)return;
  endWheelPress();if(!p.active)return;
  wheelSuppress=Date.now()+700;e.preventDefault();
- if(p.to){const all=subs(null),from=all.findIndex(n=>n.id===p.id),to=all.findIndex(n=>n.id===p.to);if(from>=0&&to>=0){const [item]=all.splice(from,1);all.splice(to,0,item);all.forEach((n,i)=>n.order=i);save();render()}}
+ if(p.to){const all=wheelRoots(),from=all.findIndex(n=>n.id===p.id),to=all.findIndex(n=>n.id===p.to);if(from>=0&&to>=0){const [item]=all.splice(from,1);all.splice(to,0,item);all.forEach((n,i)=>n.order=i);save();render()}}
  else showWheelMenu(p.id);
 },true);
 document.addEventListener('pointercancel',endWheelPress,true);
 document.addEventListener('contextmenu',e=>{const el=e.target.closest?.('[data-wheel-id]');if(el){e.preventDefault();if(!wheelPress&&!wheelMenu.open)showWheelMenu(el.dataset.wheelId)}},true);
 document.addEventListener('keydown',e=>{const el=e.target.closest?.('[data-wheel-id]');if(!el)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();openTopic(el.dataset.wheelId)}else if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();showWheelMenu(el.dataset.wheelId)}},true);
 document.addEventListener('click',e=>{
- const el=e.target.closest?.('[data-wheel-id],[data-wheel-manage],[data-wheel-edit],[data-wheel-menu],[data-wheel-move],[data-wheel-close]');
+ const el=e.target.closest?.('[data-wheel-mode],[data-wheel-id],[data-wheel-manage],[data-wheel-edit],[data-wheel-menu],[data-wheel-move],[data-wheel-close]');
  if(!el)return;e.preventDefault();e.stopImmediatePropagation();
+ if(el.dataset.wheelMode){wheelMode=el.dataset.wheelMode;previousWheel.clear();render();return}
  if(el.hasAttribute('data-wheel-id')){if(Date.now()>wheelSuppress)openTopic(el.dataset.wheelId);return}
  if(el.hasAttribute('data-wheel-manage'))return showWheelManage();
  if(el.hasAttribute('data-wheel-close'))return wheelMenu.close();
@@ -173,6 +196,6 @@ renderLibrary=function(){
 };
 const wheelStyle=document.createElement('style');
 wheelStyle.textContent=`
-.bh56-page{max-width:610px;text-align:center}.bh56-wheel{display:block;width:100%;max-width:560px;margin:8px auto 0;overflow:visible}.bh56-segment,.bh56-sector{touch-action:none}.bh56-segment{cursor:pointer;user-select:none;-webkit-user-select:none;transform-origin:210px 210px;outline:none}.bh56-segment text,.bh56-segment title{pointer-events:none;font-weight:650}.bh56-segment:focus-visible .bh56-sector,.bh56-held .bh56-sector,.bh56-target .bh56-sector{stroke:#4f8460;stroke-width:3;stroke-opacity:1}.bh56-held{opacity:.65}.bh56-target{filter:brightness(.95)}.bh56-hint{font-size:12px;color:#758779;line-height:1.5;margin:12px 0 5px}.bh56-manage{background:none;border:0;color:#50715c;font:inherit;font-size:12px;text-decoration:underline;padding:10px}.bh56-menu{display:grid;gap:8px}.bh56-menu .btn{text-align:left}.bh56-timeline{padding:12px 0 20px}.bh56-axis{margin:6px 0 4px 9px;border-left:2px solid #9cb9a4;padding:0 0 0 19px}.bh56-event{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:13px 12px;margin:0 0 16px;background:#fff;border:1px solid #e2e9df;border-radius:11px}.bh56-event:before{content:'';position:absolute;left:-27px;top:19px;width:11px;height:11px;background:#739980;border:2px solid #f6f8f3;border-radius:50%}.bh56-date{grid-column:1/-1;font-size:12px;font-weight:700;color:#688471}.bh56-event-title{border:0;background:none;padding:0;text-align:left;font:inherit;font-weight:700;color:#315641;overflow-wrap:anywhere}.bh56-event p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5;margin:7px 0 0}.bh56-empty{border:1px dashed #cadccd;padding:18px;border-radius:12px;font-size:14px;color:#738677}.bh56-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.bh56-date-grid .field{min-width:0}
+.bh57-switch{display:flex;gap:4px;padding:4px;background:#e7eee6;border-radius:14px;margin:0 0 16px}.bh57-switch button{flex:1;min-width:0;border:0;border-radius:11px;padding:11px 5px;background:transparent;color:#55715c;font:inherit;font-weight:650;font-size:13px;cursor:pointer}.bh57-switch button[aria-pressed=true]{background:white;color:#315641;box-shadow:0 1px 5px #294b3020}.bh56-page{max-width:610px;text-align:center}.bh56-wheel{display:block;width:100%;max-width:560px;margin:8px auto 0;overflow:visible}.bh56-segment,.bh56-sector{touch-action:none}.bh56-segment{cursor:pointer;user-select:none;-webkit-user-select:none;transform-origin:210px 210px;outline:none}.bh56-segment text,.bh56-segment title{pointer-events:none;font-weight:650}.bh56-segment:focus-visible .bh56-sector,.bh56-held .bh56-sector,.bh56-target .bh56-sector{stroke:#4f8460;stroke-width:3;stroke-opacity:1}.bh56-held{opacity:.65}.bh56-target{filter:brightness(.95)}.bh56-hint{font-size:12px;color:#758779;line-height:1.5;margin:12px 0 5px}.bh56-manage{background:none;border:0;color:#50715c;font:inherit;font-size:12px;text-decoration:underline;padding:10px}.bh56-menu{display:grid;gap:8px}.bh56-menu .btn{text-align:left}.bh56-timeline{padding:12px 0 20px}.bh56-axis{margin:6px 0 4px 9px;border-left:2px solid #9cb9a4;padding:0 0 0 19px}.bh56-event{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:13px 12px;margin:0 0 16px;background:#fff;border:1px solid #e2e9df;border-radius:11px}.bh56-event:before{content:'';position:absolute;left:-27px;top:19px;width:11px;height:11px;background:#739980;border:2px solid #f6f8f3;border-radius:50%}.bh56-date{grid-column:1/-1;font-size:12px;font-weight:700;color:#688471}.bh56-event-title{border:0;background:none;padding:0;text-align:left;font:inherit;font-weight:700;color:#315641;overflow-wrap:anywhere}.bh56-event p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5;margin:7px 0 0}.bh56-empty{border:1px dashed #cadccd;padding:18px;border-radius:12px;font-size:14px;color:#738677}.bh56-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.bh56-date-grid .field{min-width:0}
 `;document.head.append(wheelStyle);
 document.querySelector('nav.tabs [data-tab="knowledge"]')?.replaceChildren('Meine Themen');
