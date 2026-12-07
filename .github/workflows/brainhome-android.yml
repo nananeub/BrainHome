@@ -47,25 +47,28 @@ jobs:
         run: |
           set -eu
           signer=/usr/local/lib/android/sdk/build-tools/35.0.0/apksigner
-          "$signer" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out BrainHome-5.6.apk android/app/build/outputs/apk/debug/app-debug.apk
-          "$signer" verify --verbose --print-certs BrainHome-5.6.apk | tee /tmp/brainhome-cert.txt
+          "$signer" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out BrainHome-5.7.apk android/app/build/outputs/apk/debug/app-debug.apk
+          "$signer" verify --verbose --print-certs BrainHome-5.7.apk | tee /tmp/brainhome-cert.txt
           grep -qi 'd5295085c04979b1317386be4e6b5c9db94e442d' /tmp/brainhome-cert.txt
-          unzip -p BrainHome-5.6.apk assets/public/native.js > /tmp/brainhome-native.js
+          unzip -p BrainHome-5.7.apk assets/public/native.js > /tmp/brainhome-native.js
           grep -q 'SaveExport.save' /tmp/brainhome-native.js
-          unzip -p BrainHome-5.6.apk assets/public/app.js > /tmp/brainhome-app.js
+          unzip -p BrainHome-5.7.apk assets/public/app.js > /tmp/brainhome-app.js
           grep -q 'CalendarAuth.authorize' /tmp/brainhome-app.js
           grep -Fq 'const urgentGifts=[];' /tmp/brainhome-app.js
-          unzip -p BrainHome-5.6.apk assets/public/index.html > /tmp/brainhome-index.html
-          grep -q 'Private Cloud-Sicherung · 5.6' /tmp/brainhome-index.html
-          unzip -p BrainHome-5.6.apk assets/public/study.js > /tmp/brainhome-study.js
+          unzip -p BrainHome-5.7.apk assets/public/index.html > /tmp/brainhome-index.html
+          grep -q 'Private Cloud-Sicherung · 5.7' /tmp/brainhome-index.html
+          unzip -p BrainHome-5.7.apk assets/public/study.js > /tmp/brainhome-study.js
           grep -Fq 'knowledge-wheel-v1' /tmp/brainhome-study.js
           grep -Fq 'bh56-timeline' /tmp/brainhome-study.js
-          /usr/local/lib/android/sdk/build-tools/35.0.0/aapt dump badging BrainHome-5.6.apk > /tmp/brainhome-badging.txt
-          grep -Fq "versionCode='56'" /tmp/brainhome-badging.txt
-          grep -Fq "versionName='5.6'" /tmp/brainhome-badging.txt
-          unzip -l BrainHome-5.6.apk > /tmp/brainhome-files.txt
+          /usr/local/lib/android/sdk/build-tools/35.0.0/aapt dump badging BrainHome-5.7.apk > /tmp/brainhome-badging.txt
+          grep -Fq "versionCode='57'" /tmp/brainhome-badging.txt
+          grep -Fq "versionName='5.7'" /tmp/brainhome-badging.txt
+          unzip -l BrainHome-5.7.apk > /tmp/brainhome-files.txt
           grep -q 'assets/public/backup52.js' /tmp/brainhome-files.txt 
       - uses: actions/upload-artifact@v4
         with:
-          name: BrainHome-Android-5.6
-          path: android-app/BrainHome-5.6.apk
+          name: BrainHome-Android-5.7
+          path: android-app/BrainHome-5.7.apk
+
+
+
