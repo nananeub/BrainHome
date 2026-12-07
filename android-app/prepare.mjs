@@ -14,8 +14,8 @@ js=js.replace("let clientId='';try{clientId=localStorage.getItem(CLIENT_KEY)||''
 js=js.replace('<button type="button" class="mini" data-bh38-change-client>⚙ Client-ID</button>','');
 js=js.replace("if(button.hasAttribute('data-bh38-disconnect-google')){", "if(button.hasAttribute('data-bh38-disconnect-google')){");
 
-// 5.5: remove gift reminders from home, retain all records.
-function change(from,to){if(!js.includes(from))throw Error('5.5 hook missing: '+from.slice(0,80));js=js.replace(from,to);}
+// 5.6: remove gift reminders from home, retain all records.
+function change(from,to){if(!js.includes(from))throw Error('5.6 hook missing: '+from.slice(0,80));js=js.replace(from,to);}
 change("const urgentGifts=allNodesOfKind('gift').filter(n=>!n.done&&normalizePriority(n.priority)==='sofort');", "const urgentGifts=[];");
 change("   cell('🎁 Geschenke',birthdays.map(giftRow).join(''),'gifts'),", "");
 change('Häkchen = Geschenk noch offen und auf der Startseite anzeigen.','Geschenke bleiben in Beziehungen.');
@@ -34,8 +34,18 @@ change("if(data.tab==='tree' && data.active===foundationRoot()?.id)ensureFoundat
  const relation=rootRelationship();if(relation)for(const n of data.nodes)if(n.parent===relation.id&&isCategory(n)&&['Aktivitäten','Bastelideen','Erziehung'].includes(n.name))n.privateSection=true;`);
 // Imports may contain older categories; classify them at render time without moving IDs.
 change('const rel=rootRelationship();\n if(rel && n?.parent===rel.id', "const rel=rootRelationship();\n if(rel && n?.parent===rel.id && isCategory(n) && ['Aktivitäten','Bastelideen','Erziehung'].includes(n.name))return true;\n if(rel && n?.parent===rel.id");
+// Do not remove a user-created root named Interessen on later launches.
+change("removeOldInterestRoot();", "if(!data.householdSettings?.some(s=>s?.id==='knowledge-wheel-v1'))removeOldInterestRoot();");
 fs.writeFileSync('www/app.js',js);
 fs.copyFileSync('native.js','www/native.js');
+let study=fs.readFileSync('www/study.js','utf8');
+const anchor='const oldRender=render;';
+if(!study.includes(anchor))throw Error('Topic wheel integration hook missing');
+study=study.replace("if(!b)return;e.preventDefault();e.stopImmediatePropagation();const act=b.dataset.kbAction,id=b.dataset.id;", "if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(Date.now()<suppressUntil&&b.matches('.kb28-root-main,.kb28-folder-main'))return;const act=b.dataset.kbAction,id=b.dataset.id;");
+study=study.replace("save();render()}}}clearHold()},true);","save();render()}}else editFolder(d.id)}clearHold()},true);");
+study=study.replace(anchor,()=>fs.readFileSync('topics56.js','utf8')+'\n'+anchor);
+study=study.replace("← Uni</button>", "← Medizin und Wissenschaft</button>").replace("AKTIVES ERINNERN · UNI","AKTIVES ERINNERN").replace("Zurück zu Uni","Zurück zu Medizin und Wissenschaft");
+fs.writeFileSync('www/study.js',study);
 
 fs.copyFileSync('node_modules/fflate/umd/index.js','www/fflate.js');
 fs.copyFileSync('backup52.js','www/backup52.js');
@@ -47,7 +57,7 @@ html=fs.readFileSync('www/index.html','utf8').replace('</body>','<script src="./
 fs.writeFileSync('www/index.html',html);
 
 html=fs.readFileSync("www/index.html","utf8");
-html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.5");
+html=html.replace(/(<strong id="v1CloudState">)[^<]*/, "$1Cloud wird geladen …").replace(/(<h2[^>]*>[^<]*Private Cloud-Sicherung)/, "$1 · 5.6");
 fs.writeFileSync("www/index.html",html);
 
-if (!html.includes("Private Cloud-Sicherung · 5.5") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");
+if (!html.includes("Private Cloud-Sicherung · 5.6") || !html.includes("./cloud53.js")) throw new Error("Cloud UI missing from Android build");
